@@ -57,12 +57,12 @@ Dibangun untuk submisi **Mini Hackathon GDG DevFest Surabaya 2026**.
 
 ## Fitur Utama
 
-1. **Panel Input Multimodal**: Mendukung unggah citra naskah/dokumen (`JPG`, `PNG`, `WebP` hingga 10 MB) secara drag-and-drop maupun input teks arsip mentah.
-2. **Tiga Mode Diagnostik**:
-   - **Transkripsi & Translasi**: Pembacaan aksara/tulisan tangan dan terjemahan ke Bahasa Indonesia modern.
-   - **Analisis Konteks & Entitas**: Identifikasi periode historis, tokoh, lokasi, penanggalan, dan ringkasan arsip.
-   - **Audit Kerusakan Fisik & Rekomendasi Preservasi**: Penilaian tingkat risiko kerusakan (*Rendah / Sedang / Tinggi / Kritis*) dan protokol konservasi museum.
-3. **Muat Contoh Kasus (Sample Preset)**: Memuat citra faksimili naskah dan teks arsip secara instan untuk pengujian cepat tanpa perlu menyiapkan berkas lokal.
+1. **Panel Input Multimodal**: Mendukung unggah citra naskah/dokumen (`JPG`, `PNG`, `WebP` hingga 10 MB) secara drag-and-drop maupun input teks arsip mentah untuk berbagai jenis media (kertas rag, perkamen/vellum, papirus, daun lontar, hingga arsip cetak).
+2. **Tiga Mode Diagnostik Berstandar Internasional**:
+   - **Transkripsi & Translasi**: Pembacaan aksara mengacu prinsip transkripsi diplomatik **TEI P5 (`msDesc`)** dan terjemahan kontekstual.
+   - **Analisis Konteks & Entitas**: Identifikasi periode historis, tokoh, lokasi, penanggalan, dan struktur metadata arsip **ISAD(G)**.
+   - **Audit Kerusakan Fisik & Rekomendasi Preservasi**: Penilaian 4 kategori kondisi **IFLA / RCE** (*Kategori 1–4*), spesifikasi digitalisasi **ISO 19264-1 / FADGI / Metamorfoze**, serta parameter penyimpanan **ISO 11799 & ISO/TR 19815**.
+3. **Muat Contoh Kasus (Sample Preset)**: Memuat faksimili manuskrip representatif secara instan untuk pengujian cepat tanpa perlu menyiapkan berkas lokal.
 4. **Panel Hasil Terstruktur**: Menampilkan 4 kartu keluaran independen lengkap dengan indikator waktu proses (`latency_ms`) dan status model aktif.
 
 ---

@@ -67,5 +67,5 @@ test("normalizeAnalysisOutput enforces valid risk_level and fills defaults safel
   assert.equal(normalized.damage_risk.risk_level, "Sedang");
   assert.equal(normalized.context_summary.entities.length, 1);
   assert.equal(normalized.context_summary.entities[0].name, "Kali Mas");
-  assert.ok(normalized.technical_recommendations.digitization_specs.includes("600 DPI"));
+  assert.ok(normalized.technical_recommendations.digitization_specs.includes("ISO 19264-1"));
 });

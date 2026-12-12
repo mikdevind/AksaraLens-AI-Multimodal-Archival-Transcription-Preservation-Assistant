@@ -25,11 +25,11 @@
   <main class="page-container">
     <section class="intro-band" aria-labelledby="pageTitle">
       <div class="intro-copy">
-        <p class="intro-kicker">Arsip Digital &amp; Konservasi Naskah Nusantara · Multimodal AI</p>
-        <h1 id="pageTitle" class="intro-title">Analisis Paleografi, Konteks Sejarah, dan Audit Kerusakan Naskah</h1>
+        <p class="intro-kicker">Standar Konservasi &amp; Paleografi Digital · ISO 11799 · ISO 19264-1 · TEI P5</p>
+        <h1 id="pageTitle" class="intro-title">Analisis Manuskrip, Deskripsi Arsip, dan Audit Konservasi Berbasis Standar Internasional</h1>
       </div>
       <p class="intro-subtitle">
-        Unggah citra faksimili naskah kuno atau masukkan kutipan arsip untuk memperoleh transkripsi diplomatik, ekstraksi entitas historis, dan protokol preservasi terstruktur.
+        Unggah citra manuskrip atau dokumen sejarah dari berbagai media tulis (kertas kapas, perkamen, papirus, hingga daun lontar) untuk memperoleh transkripsi diplomatik, deskripsi arsip, dan audit preservasi.
       </p>
     </section>
 
@@ -89,7 +89,7 @@
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
                 <p class="dropzone-title">Seret citra ke sini atau pilih berkas</p>
-                <p class="dropzone-hint">Mendukung foto manuskrip daun lontar, kertas Eropa kuno, atau arsip kolonial</p>
+                <p class="dropzone-hint">Mendukung citra manuskrip kertas rag, perkamen/vellum, papirus, daun lontar, maupun dokumen arsip cetak</p>
               </div>
               <div id="previewContainer" class="preview-container is-hidden">
                 <img id="imagePreview" class="image-preview" alt="Pratinjau citra naskah yang diunggah" />
@@ -116,11 +116,11 @@
           </div>
 
           <div class="preset-bar">
-            <label for="sampleSelect" class="sr-only">Pilih contoh kasus arsip</label>
-            <select id="sampleSelect" class="select-input" aria-label="Pilih contoh kasus arsip">
-              <option value="surabaya_1884">Contoh 1: Arsip Keresidenan Soerabaia (1884)</option>
-              <option value="babad_jawa">Contoh 2: Fragmen Serat Babad Nusantara</option>
-              <option value="lontar_bali">Contoh 3: Lontar Usada Taru Pramana</option>
+            <label for="sampleSelect" class="sr-only">Pilih arsip naskah</label>
+            <select id="sampleSelect" class="select-input" aria-label="Pilih arsip naskah">
+              <option value="manuscript_irongall">Manuskrip Surat Tinta Iron-Gall (Abad XIX)</option>
+              <option value="parchment_codex">Folio Kodeks Perkamen Klasik (Vellum)</option>
+              <option value="archival_ledger">Dokumen Arsip &amp; Register Sejarah (Abad XX)</option>
             </select>
             <button type="button" id="loadSampleBtn" class="btn btn-secondary">Muat Contoh Kasus</button>
           </div>
@@ -303,28 +303,28 @@
       </section>
     </section>
 
-    <!-- Referensi Metodologi & Standar Konservasi -->
+    <!-- Referensi Metodologi & Standar Konservasi Internasional -->
     <section id="metodologi" class="reference-band" aria-labelledby="metodologiHeading">
       <div class="reference-col">
-        <h2 id="metodologiHeading" class="ref-title">Metodologi Multimodal</h2>
+        <h2 id="metodologiHeading" class="ref-title">Metodologi &amp; Standar Internasional</h2>
         <p class="ref-text">
-          AksaraLens AI memproses citra beresolusi tinggi dan teks arsip secara bersamaan melalui skema keluaran JSON terstruktur pada Gemini Multimodal AI. Pendekatan ini menyatukan pembacaan paleografi dengan evaluasi degradasi material dalam satu siklus inspeksi yang terukur.
+          AksaraLens AI memadukan inspeksi visual dan transkripsi diplomatik dalam satu alur terstruktur: deskripsi teks mengikuti prinsip <strong>TEI P5 (msDesc)</strong> dan <strong>ISAD(G)</strong>, evaluasi patologi material mengacu pada 4 kategori kondisi <strong>IFLA / RCE</strong>, serta spesifikasi akuisisi citra mengikuti <strong>ISO 19264-1 / FADGI / Metamorfoze</strong>.
         </p>
       </div>
       <div id="konservasi" class="reference-col">
-        <h2 class="ref-title">Acuan Standar Konservasi</h2>
+        <h2 id="konservasiHeading" class="ref-title">Acuan Standar Konservasi Global</h2>
         <dl class="standards-grid">
           <div class="standard-item">
-            <dt>Suhu &amp; Kelembapan</dt>
-            <dd class="mono-num">18–20 °C · 45–55% RH</dd>
+            <dt>ISO 11799 &amp; ISO/TR 19815</dt>
+            <dd class="mono-num">16–20 °C · 40–50% RH (±5%)</dd>
           </div>
           <div class="standard-item">
-            <dt>Resolusi Master Arsip</dt>
-            <dd class="mono-num">600 DPI · Uncompressed TIFF</dd>
+            <dt>ISO 19264-1 / FADGI / Metamorfoze</dt>
+            <dd class="mono-num">400–600 PPI · Master TIFF</dd>
           </div>
           <div class="standard-item">
-            <dt>Material Pelindung</dt>
-            <dd>Kertas &amp; Map Bebas Asam (pH 7.5–8.5)</dd>
+            <dt>ISO 9706 &amp; TEI P5 (msDesc)</dt>
+            <dd>Wadah Bebas Asam · Metadata</dd>
           </div>
         </dl>
       </div>

@@ -10,62 +10,60 @@
   };
 
   const SAMPLE_CASES = {
-    surabaya_1884: {
-      id: "surabaya_1884",
-      filename: "arsip_keresidenan_soerabaia_1884.png",
+    manuscript_irongall: {
+      id: "manuscript_irongall",
+      filename: "manuscript_irongall_letter_1872.png",
       defaultMode: "preservation",
-      title: "Besluit Keresidenan Soerabaia 1884",
+      title: "Historical Correspondence — Iron-Gall Ink (1872)",
       prompt:
-        "Dokumen surat resmi pemerintahan Keresidenan Soerabaia bertanggal 14 Oktober 1884 mengenai pengaturan irigasi kanal Brantas dan penyimpanan arsip pelabuhan Tanjung Perak. Kondisi kertas Eropa berserat kapas tampak menguning dengan bercak foxing dan korosi tinta gall besi pada tanda tangan Residen.",
+        "Manuskrip surat korespondensi bersejarah tahun 1872 di atas kertas serat kapas (rag paper) menggunakan tinta iron-gall. Teramati migrasi halo kecokelatan di sekitar goresan tinta, bintik foxing pada margin kanan, serta awal kerapuhan serat di lipatan tengah kertas.",
       canvasLines: [
-        "RESIDENTIE SOERABAIA — NO. 418 / A",
-        "14 October 1884",
-        "Betreffende: Onderhoud van het Brantas-Kanaal",
-        "Aan den Regent van Soerabaia en den Havenmeester.",
-        "De inspectie van de sluizen bij Kali Mas zal",
-        "aanvangen op Maandag den 20sten October des morgens.",
-        "Getekend: De Resident van Soerabaia.",
+        "Archive Fol. 142 — Dated 18 October 1872",
+        "To the Keeper of the Municipal Archives,",
+        "We hereby transmit the meteorological ledger",
+        "and harbor engineering surveys for preservation.",
+        "The ink shows slight acid migration along the fold;",
+        "store flat in buffered acid-free enclosures.",
       ],
       paperTone: "#e9dec6",
       inkTone: "#3c281a",
-      accentType: "colonial_seal",
+      accentType: "irongall_halo",
     },
-    babad_jawa: {
-      id: "babad_jawa",
-      filename: "fragmen_serat_babad_nusantara.png",
+    parchment_codex: {
+      id: "parchment_codex",
+      filename: "parchment_codex_folio_ms14.png",
       defaultMode: "transcription",
-      title: "Fragmen Serat Babad Nusantara (Abad XIX)",
+      title: "Classical Parchment Codex Folio — MS.14",
       prompt:
-        "Fragmen naskah Jawa beraksara Carakan dengan metrum tembang Macapat Dhandhanggula yang mencatat silsilah penguasa pesisir timur Jawa. Terdapat noda lembap di tepi kanan serta lubang serangga kecil (ngengat buku) di bagian margin bawah.",
+        "Lembaran folio kodeks di atas perkamen kulit hewan (vellum) dengan rubrikasi merah vermilion dan catatan marginalia di sisi kiri. Tepi perkamen menunjukkan gelombang higroskopis ringan (cockling) akibat fluktuasi kelembapan ruang simpan.",
       canvasLines: [
-        "Pupuh III — Dhandhanggula (Bait 12)",
-        "Hanacaraka Datasawala Padhajayanya",
-        "Kawruh utama ing praja Surabaya,",
-        "Mangkana kacarita ing taun Saka 1758,",
-        "Para nayaka sami ngrembag tata tentrem,",
-        "Amrih rahayuning nagari lan kawula alit.",
+        "Cap. IV — De Mensura Temporis et Stellis",
+        "In principio observationis caelestis,",
+        "scriba notavit motum lunae per XII menses.",
+        "Nota marginalis: confer cum Tabula Prima,",
+        "custodiatur sub humiditate stabili.",
       ],
-      paperTone: "#e2d1b0",
+      paperTone: "#e4d5b7",
       inkTone: "#2b1d12",
-      accentType: "manuscript_border",
+      accentType: "rubric_codex",
     },
-    lontar_bali: {
-      id: "lontar_bali",
-      filename: "lontar_usada_taru_pramana.png",
+    archival_ledger: {
+      id: "archival_ledger",
+      filename: "archival_register_1918.png",
       defaultMode: "context",
-      title: "Lontar Usada Taru Pramana",
+      title: "Municipal Registry Ledger — Vol. VII (1918)",
       prompt:
-        "Lembaran daun lontar Bali (Borassus flabellifer) berukuran 38 x 3.5 cm berisi teks pengobatan tradisional Taru Pramana dengan guratan pisau pangrupak yang dihitamkan jelaga kemiri. Serat daun mulai mengering dan menunjukkan retakan halus di sekitar lubang tali pengikat tengah.",
+        "Dokumen buku register administrasi publik tahun 1918 pada kertas pulp kayu (wood-pulp paper) yang mengalami pengasaman dan penguningan tepi. Terdapat stempel registrasi resmi serta pemudaran sebagian entri tabel bertinta karbon.",
       canvasLines: [
-        "|| Om Awighnam Astu Nama Siddham ||",
-        "Iti Usada Taru Pramana, kawi kawit saking",
-        "Lontar kaweruhan tamba lara panas ring raga,",
-        "Sehananing taru maweh pawarah daging usada:",
-        "Cendana, kunyit warangan, lan kulit pule.",
+        "REGISTRY LEDGER — VOL. VII / FOLIO 89",
+        "Entry Date: 12 November 1918",
+        "Department: Maritime & Public Works",
+        "Condition Note: Wood-pulp acidity along margins.",
+        "Digitization Target: ISO 19264-1 / 400 PPI Master.",
       ],
-      paperTone: "#d9c296",
-      inkTone: "#1f1812",
-      accentType: "lontar_holes",
+      paperTone: "#dfd1b2",
+      inkTone: "#24211e",
+      accentType: "archival_stamp",
     },
   };
 
@@ -225,34 +223,27 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Ornamental frame or lontar binding holes
-      ctx.strokeStyle = "rgba(80, 52, 28, 0.45)";
+      // Double-ruled archival margin
+      ctx.strokeStyle = "rgba(80, 52, 28, 0.42)";
       ctx.lineWidth = 2;
-      if (sample.accentType === "lontar_holes") {
-        ctx.strokeRect(24, 96, canvas.width - 48, canvas.height - 192);
-        [240, 460, 680].forEach((hx) => {
-          ctx.fillStyle = "#5c4228";
-          ctx.beginPath();
-          ctx.arc(hx, canvas.height / 2, 13, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(60, 35, 18, 0.7)";
-          ctx.beginPath();
-          ctx.arc(hx, canvas.height / 2, 18, 0, Math.PI * 2);
-          ctx.stroke();
-        });
-      } else {
-        ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
-        ctx.strokeRect(46, 46, canvas.width - 92, canvas.height - 92);
-      }
+      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+      ctx.strokeRect(46, 46, canvas.width - 92, canvas.height - 92);
 
-      // Manuscript text lines
-      ctx.fillStyle = sample.inkTone;
+      // Rubricated header or manuscript lines
+      ctx.fillStyle = sample.accentType === "rubric_codex" ? "#8b2618" : sample.inkTone;
       ctx.font = "bold 24px Georgia, serif";
       ctx.fillText(sample.title, 76, 118);
 
+      ctx.fillStyle = sample.inkTone;
       ctx.font = "italic 21px Georgia, serif";
       sample.canvasLines.forEach((line, idx) => {
         const y = 180 + idx * 50;
+        if (sample.accentType === "irongall_halo") {
+          ctx.save();
+          ctx.fillStyle = "rgba(138, 86, 34, 0.24)";
+          ctx.fillText(line, 78, y + 2);
+          ctx.restore();
+        }
         ctx.fillText(line, 76, y);
         ctx.strokeStyle = "rgba(70, 48, 30, 0.14)";
         ctx.lineWidth = 1;
@@ -262,19 +253,25 @@
         ctx.stroke();
       });
 
-      // Official colonial stamp or archival seal
-      if (sample.accentType === "colonial_seal") {
+      // Official registry stamp or parchment foliation mark
+      if (sample.accentType === "archival_stamp") {
         ctx.save();
-        ctx.strokeStyle = "rgba(138, 42, 26, 0.62)";
+        ctx.strokeStyle = "rgba(30, 58, 138, 0.58)";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(740, 435, 62, 0, Math.PI * 2);
+        ctx.arc(740, 435, 60, 0, Math.PI * 2);
         ctx.stroke();
         ctx.font = "bold 13px Georgia, serif";
-        ctx.fillStyle = "rgba(138, 42, 26, 0.72)";
+        ctx.fillStyle = "rgba(30, 58, 138, 0.72)";
         ctx.textAlign = "center";
-        ctx.fillText("RESIDENTIE", 740, 428);
-        ctx.fillText("SOERABAIA 1884", 740, 448);
+        ctx.fillText("ARCHIVAL REG.", 740, 428);
+        ctx.fillText("VOL. VII · 1918", 740, 448);
+        ctx.restore();
+      } else if (sample.accentType === "rubric_codex") {
+        ctx.save();
+        ctx.fillStyle = "rgba(139, 38, 24, 0.75)";
+        ctx.font = "bold 14px Georgia, serif";
+        ctx.fillText("fol. 14r", canvas.width - 140, 82);
         ctx.restore();
       }
 
@@ -289,7 +286,7 @@
   }
 
   async function loadSampleCase(presetId) {
-    const sample = SAMPLE_CASES[presetId] || SAMPLE_CASES.surabaya_1884;
+    const sample = SAMPLE_CASES[presetId] || SAMPLE_CASES.manuscript_irongall;
     clearError();
     dom.sampleSelect.value = sample.id;
     dom.promptInput.value = sample.prompt;
@@ -360,16 +357,16 @@
     dom.resRiskStatus.className = "risk-indicator";
     if (normalized === "rendah") {
       dom.resRiskStatus.classList.add("risk-rendah");
-      dom.resRiskStatus.textContent = "Risiko Rendah";
+      dom.resRiskStatus.textContent = "Kat. 1 · Risiko Rendah";
     } else if (normalized === "tinggi") {
       dom.resRiskStatus.classList.add("risk-tinggi");
-      dom.resRiskStatus.textContent = "Risiko Tinggi";
+      dom.resRiskStatus.textContent = "Kat. 3 · Risiko Tinggi";
     } else if (normalized === "kritis") {
       dom.resRiskStatus.classList.add("risk-kritis");
-      dom.resRiskStatus.textContent = "Risiko Kritis";
+      dom.resRiskStatus.textContent = "Kat. 4 · Risiko Kritis";
     } else {
       dom.resRiskStatus.classList.add("risk-sedang");
-      dom.resRiskStatus.textContent = "Risiko Sedang";
+      dom.resRiskStatus.textContent = "Kat. 2 · Risiko Sedang";
     }
   }
 
