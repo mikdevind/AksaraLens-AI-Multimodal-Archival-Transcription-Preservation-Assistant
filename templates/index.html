@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AksaraLens AI — Diagnostik Konservasi &amp; Transkripsi Naskah Kuno</title>
+  <meta name="description" content="Platform analisis, transkripsi, dan diagnostik konservasi digital untuk naskah kuno maupun dokumen arsip bersejarah berbasis Multimodal AI." />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#workspace" class="brand-wordmark">AksaraLens AI</a>
+      <nav class="topbar-nav" aria-label="Navigasi utama">
+        <a href="#workspace" class="nav-link">Workspace</a>
+        <a href="#metodologi" class="nav-link">Metodologi</a>
+        <a href="#konservasi" class="nav-link">Standar Konservasi</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" id="topLoadSampleBtn" class="btn btn-primary">Muat Contoh Kasus</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <section class="intro-band" aria-labelledby="pageTitle">
+      <div class="intro-copy">
+        <p class="intro-kicker">Arsip Digital &amp; Konservasi Naskah Nusantara · Multimodal AI</p>
+        <h1 id="pageTitle" class="intro-title">Analisis Paleografi, Konteks Sejarah, dan Audit Kerusakan Naskah</h1>
+      </div>
+      <p class="intro-subtitle">
+        Unggah citra faksimili naskah kuno atau masukkan kutipan arsip untuk memperoleh transkripsi diplomatik, ekstraksi entitas historis, dan protokol preservasi terstruktur.
+      </p>
+    </section>
+
+    <section id="workspace" class="workspace-grid" aria-label="Workspace Analisis Naskah">
+      <!-- Panel Kiri: Upload & Parameter Analisis -->
+      <aside class="panel input-panel" aria-labelledby="inputPanelHeading">
+        <div class="panel-header">
+          <h2 id="inputPanelHeading" class="panel-title">Input Dokumen &amp; Mode Analisis</h2>
+          <span class="panel-meta">JPG, PNG, WebP · Maks. 10 MB</span>
+        </div>
+
+        <form id="analysisForm" class="analysis-form" novalidate>
+          <fieldset class="form-group">
+            <legend class="field-label">Mode Diagnostik AI</legend>
+            <div class="mode-selector" role="radiogroup" aria-label="Pilih mode analisis">
+              <button
+                type="button"
+                class="mode-btn is-active"
+                data-mode="transcription"
+                aria-pressed="true"
+              >
+                Transkripsi &amp; Translasi
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                data-mode="context"
+                aria-pressed="false"
+              >
+                Analisis Konteks &amp; Entitas
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                data-mode="preservation"
+                aria-pressed="false"
+              >
+                Audit Kerusakan &amp; Preservasi
+              </button>
+            </div>
+          </fieldset>
+
+          <div class="form-group">
+            <label for="fileInput" class="field-label">Citra Naskah atau Dokumen Arsip (Opsional)</label>
+            <input
+              type="file"
+              id="fileInput"
+              name="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="sr-only-input"
+            />
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Unggah gambar naskah kuno">
+              <div id="dropzoneEmpty" class="dropzone-empty">
+                <svg class="dropzone-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <p class="dropzone-title">Seret citra ke sini atau pilih berkas</p>
+                <p class="dropzone-hint">Mendukung foto manuskrip daun lontar, kertas Eropa kuno, atau arsip kolonial</p>
+              </div>
+              <div id="previewContainer" class="preview-container is-hidden">
+                <img id="imagePreview" class="image-preview" alt="Pratinjau citra naskah yang diunggah" />
+                <div class="preview-footer">
+                  <div class="preview-file-info">
+                    <span id="previewFilename" class="preview-filename">naskah.png</span>
+                    <span id="previewFilesize" class="preview-filesize">0 KB</span>
+                  </div>
+                  <button type="button" id="removeFileBtn" class="btn-text-danger">Hapus Gambar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="promptInput" class="field-label">Teks Mentah atau Catatan Kuratorial (Opsional)</label>
+            <textarea
+              id="promptInput"
+              name="prompt"
+              rows="5"
+              class="text-input"
+              placeholder="Tempelkan teks transkripsi mentah, catatan inventaris museum, atau fokus pertanyaan analisis..."
+            ></textarea>
+          </div>
+
+          <div class="preset-bar">
+            <label for="sampleSelect" class="sr-only">Pilih contoh kasus arsip</label>
+            <select id="sampleSelect" class="select-input" aria-label="Pilih contoh kasus arsip">
+              <option value="surabaya_1884">Contoh 1: Arsip Keresidenan Soerabaia (1884)</option>
+              <option value="babad_jawa">Contoh 2: Fragmen Serat Babad Nusantara</option>
+              <option value="lontar_bali">Contoh 3: Lontar Usada Taru Pramana</option>
+            </select>
+            <button type="button" id="loadSampleBtn" class="btn btn-secondary">Muat Contoh Kasus</button>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="analyzeBtn" class="btn btn-primary btn-full">
+              Analisis Naskah
+            </button>
+            <button type="button" id="resetBtn" class="btn btn-ghost">Reset</button>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Panel Kanan: Hasil Terstruktur -->
+      <section class="panel results-panel" aria-labelledby="resultsPanelHeading" aria-live="polite">
+        <div class="panel-header results-header">
+          <div>
+            <h2 id="resultsPanelHeading" class="panel-title">Hasil Diagnostik Terstruktur</h2>
+            <div class="telemetry-strip" id="telemetryStrip">
+              <span>Model: <strong id="metaModel" class="mono-num">gemini-4-hydrogen</strong></span>
+              <span aria-hidden="true">·</span>
+              <span>Status: <strong id="metaStatus">Menunggu Input</strong></span>
+              <span aria-hidden="true">·</span>
+              <span>Waktu: <strong id="metaLatency" class="mono-num">—</strong></span>
+              <span aria-hidden="true">·</span>
+              <span>Mode: <strong id="metaMode">Transkripsi &amp; Translasi</strong></span>
+            </div>
+          </div>
+          <div class="results-toolbar">
+            <button type="button" id="copyResultBtn" class="btn btn-secondary btn-sm" disabled>
+              Salin Laporan
+            </button>
+          </div>
+        </div>
+
+        <div id="errorBanner" class="error-banner is-hidden" role="alert">
+          <strong class="error-title">Analisis Tidak Dapat Diproses</strong>
+          <p id="errorMessage" class="error-message"></p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state">
+          <div class="empty-state-inner">
+            <p class="empty-kicker">Siap Memeriksa Arsip</p>
+            <h3 class="empty-title">Unggah citra naskah atau muat contoh kasus untuk memulai</h3>
+            <p class="empty-desc">
+              AksaraLens AI akan memetakan hasil ke dalam empat kartu diagnostik terpisah: pembacaan aksara, ringkasan konteks sejarah, tingkat risiko kerusakan fisik, dan rekomendasi teknis konservasi.
+            </p>
+            <button type="button" id="emptySampleBtn" class="btn btn-secondary">
+              Muat Contoh Kasus Sekarang
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading Skeleton State -->
+        <div id="loadingState" class="cards-grid is-hidden" aria-label="Sedang memproses analisis">
+          <article class="result-card skeleton-card">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line skeleton-short"></div>
+          </article>
+          <article class="result-card skeleton-card">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line skeleton-short"></div>
+          </article>
+          <article class="result-card skeleton-card">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line skeleton-short"></div>
+          </article>
+          <article class="result-card skeleton-card">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line skeleton-short"></div>
+          </article>
+        </div>
+
+        <!-- Populated Structured Results (4 Separate Cards) -->
+        <div id="resultsGrid" class="cards-grid is-hidden">
+          <!-- Kartu 1: Hasil Transkripsi -->
+          <article class="result-card" aria-labelledby="cardTranscriptionTitle">
+            <header class="card-header">
+              <span class="card-index">01</span>
+              <h3 id="cardTranscriptionTitle" class="card-title">Hasil Transkripsi</h3>
+            </header>
+            <div class="card-body">
+              <div class="data-block">
+                <span class="data-label">Identifikasi Aksara &amp; Bahasa</span>
+                <p id="resScriptType" class="data-value data-strong">—</p>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Transkripsi Teks Asli</span>
+                <blockquote id="resOriginalText" class="transcription-box">—</blockquote>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Translasi Bahasa Indonesia</span>
+                <p id="resTranslation" class="data-value">—</p>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Catatan Keterbacaan</span>
+                <p id="resLegibilityNotes" class="data-muted">—</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Kartu 2: Ringkasan Konteks -->
+          <article class="result-card" aria-labelledby="cardContextTitle">
+            <header class="card-header">
+              <span class="card-index">02</span>
+              <h3 id="cardContextTitle" class="card-title">Ringkasan Konteks</h3>
+            </header>
+            <div class="card-body">
+              <div class="data-block">
+                <span class="data-label">Perkiraan Era &amp; Asal Arsip</span>
+                <p id="resEraOrigin" class="data-value data-strong">—</p>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Konteks Historis &amp; Isi</span>
+                <p id="resHistoricalSummary" class="data-value">—</p>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Entitas Kunci Terdeteksi</span>
+                <ul id="resEntitiesList" class="entity-list"></ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- Kartu 3: Tingkat Risiko Kerusakan -->
+          <article class="result-card" aria-labelledby="cardRiskTitle">
+            <header class="card-header card-header-split">
+              <div class="card-header-left">
+                <span class="card-index">03</span>
+                <h3 id="cardRiskTitle" class="card-title">Tingkat Risiko Kerusakan</h3>
+              </div>
+              <span id="resRiskStatus" class="risk-indicator">Sedang</span>
+            </header>
+            <div class="card-body">
+              <div class="data-block">
+                <span class="data-label">Ringkasan Kondisi Fisik</span>
+                <p id="resRiskHeadline" class="data-value data-strong">—</p>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Temuan Patologi Material</span>
+                <ul id="resConditionsList" class="bullet-list"></ul>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Catatan Diagnostik Konservator</span>
+                <p id="resDiagnosticNotes" class="data-muted">—</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Kartu 4: Rekomendasi Teknis -->
+          <article class="result-card" aria-labelledby="cardRecommendationsTitle">
+            <header class="card-header">
+              <span class="card-index">04</span>
+              <h3 id="cardRecommendationsTitle" class="card-title">Rekomendasi Teknis</h3>
+            </header>
+            <div class="card-body">
+              <div class="data-block">
+                <span class="data-label">Tindakan Stabilisasi Segera</span>
+                <ul id="resActionsList" class="bullet-list"></ul>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Spesifikasi Digitalisasi</span>
+                <p id="resDigitizationSpecs" class="data-value">—</p>
+              </div>
+              <div class="data-block">
+                <span class="data-label">Lingkungan Penyimpanan Ideal</span>
+                <p id="resStorageEnv" class="data-value">—</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <!-- Referensi Metodologi & Standar Konservasi -->
+    <section id="metodologi" class="reference-band" aria-labelledby="metodologiHeading">
+      <div class="reference-col">
+        <h2 id="metodologiHeading" class="ref-title">Metodologi Multimodal</h2>
+        <p class="ref-text">
+          AksaraLens AI memproses citra beresolusi tinggi dan teks arsip secara bersamaan melalui skema keluaran JSON terstruktur pada Gemini Multimodal AI. Pendekatan ini menyatukan pembacaan paleografi dengan evaluasi degradasi material dalam satu siklus inspeksi yang terukur.
+        </p>
+      </div>
+      <div id="konservasi" class="reference-col">
+        <h2 class="ref-title">Acuan Standar Konservasi</h2>
+        <dl class="standards-grid">
+          <div class="standard-item">
+            <dt>Suhu &amp; Kelembapan</dt>
+            <dd class="mono-num">18–20 °C · 45–55% RH</dd>
+          </div>
+          <div class="standard-item">
+            <dt>Resolusi Master Arsip</dt>
+            <dd class="mono-num">600 DPI · Uncompressed TIFF</dd>
+          </div>
+          <div class="standard-item">
+            <dt>Material Pelindung</dt>
+            <dd>Kertas &amp; Map Bebas Asam (pH 7.5–8.5)</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>AksaraLens AI · Mini Hackathon GDG DevFest Surabaya 2026</span>
+      <span>FastAPI · Google GenAI SDK · Cloud Run Ready</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

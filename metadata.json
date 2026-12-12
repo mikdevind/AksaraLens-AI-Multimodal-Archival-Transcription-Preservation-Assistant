@@ -1,0 +1,6 @@
+{
+  "name": "AksaraLens AI",
+  "description": "Platform analisis, transkripsi, dan diagnostik konservasi digital untuk naskah kuno maupun dokumen arsip bersejarah berbasis Multimodal AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
