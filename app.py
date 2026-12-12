@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 from pathlib import Path
@@ -163,6 +164,14 @@ async def serve_dashboard() -> FileResponse:
     return FileResponse(str(index_path), media_type="text/html; charset=utf-8")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def serve_favicon() -> FileResponse:
+    logo_path = STATIC_DIR / "logo.svg"
+    if not logo_path.exists():
+        raise HTTPException(status_code=404, detail="Logo tidak ditemukan.")
+    return FileResponse(str(logo_path), media_type="image/svg+xml")
+
+
 @app.get("/health")
 async def health_check() -> JSONResponse:
     api_key_configured = bool(os.environ.get("GEMINI_API_KEY", "").strip())
@@ -245,16 +254,25 @@ async def analyze_manuscript(
     started_at = time.perf_counter()
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model=MODEL_NAME,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=build_system_instruction(mode_info),
-                response_mime_type="application/json",
-                response_schema=AnalysisOutput,
-                temperature=0.2,
-            ),
-        )
+        response = None
+        for attempt in range(1, 4):
+            try:
+                response = client.models.generate_content(
+                    model=MODEL_NAME,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=build_system_instruction(mode_info),
+                        response_mime_type="application/json",
+                        response_schema=AnalysisOutput,
+                        temperature=0.2,
+                    ),
+                )
+                break
+            except genai_errors.APIError as exc:
+                if exc.code in {429, 503} and attempt < 3:
+                    await asyncio.sleep(attempt * 0.9)
+                    continue
+                raise
     except genai_errors.APIError as exc:
         raise HTTPException(
             status_code=502,

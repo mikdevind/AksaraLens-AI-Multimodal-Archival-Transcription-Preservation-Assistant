@@ -1,7 +1,10 @@
-/* AksaraLens AI — Pure Vanilla JavaScript Dashboard Controller */
+/* AksaraLens AI — Human-Centered Vanilla JS Workbench Controller */
 
 (() => {
   "use strict";
+
+  const STORAGE_DRAFT_KEY = "aksaralens_draft_v1";
+  const STORAGE_HISTORY_KEY = "aksaralens_history_v1";
 
   const MODE_LABELS = {
     transcription: "Transkripsi & Translasi",
@@ -73,27 +76,54 @@
     previewUrl: null,
     isLoading: false,
     lastReport: null,
+    activeSection: "all",
+    activeHistoryId: null,
+    history: [],
+    undoSnapshot: null,
+    undoTimer: null,
+    phaseTimer: null,
+    zoom: 1,
+    rotation: 0,
+    filter: "none",
   };
 
   const dom = {
     form: document.getElementById("analysisForm"),
+    newAnalysisBtn: document.getElementById("newAnalysisBtn"),
     modeButtons: Array.from(document.querySelectorAll(".mode-btn")),
     fileInput: document.getElementById("fileInput"),
     dropzone: document.getElementById("dropzone"),
-    dropzoneEmpty: document.getElementById("dropzoneEmpty"),
     previewContainer: document.getElementById("previewContainer"),
     imagePreview: document.getElementById("imagePreview"),
     previewFilename: document.getElementById("previewFilename"),
     previewFilesize: document.getElementById("previewFilesize"),
+    replaceFileBtn: document.getElementById("replaceFileBtn"),
     removeFileBtn: document.getElementById("removeFileBtn"),
+
+    zoomOutBtn: document.getElementById("zoomOutBtn"),
+    zoomResetBtn: document.getElementById("zoomResetBtn"),
+    zoomInBtn: document.getElementById("zoomInBtn"),
+    rotateBtn: document.getElementById("rotateBtn"),
+    filterButtons: Array.from(document.querySelectorAll(".filter-btn")),
+
     promptInput: document.getElementById("promptInput"),
+    draftSavedHint: document.getElementById("draftSavedHint"),
     sampleSelect: document.getElementById("sampleSelect"),
     loadSampleBtn: document.getElementById("loadSampleBtn"),
-    topLoadSampleBtn: document.getElementById("topLoadSampleBtn"),
     emptySampleBtn: document.getElementById("emptySampleBtn"),
     analyzeBtn: document.getElementById("analyzeBtn"),
     resetBtn: document.getElementById("resetBtn"),
     copyResultBtn: document.getElementById("copyResultBtn"),
+    exportJsonBtn: document.getElementById("exportJsonBtn"),
+    copyTranscriptionBtn: document.getElementById("copyTranscriptionBtn"),
+
+    undoToast: document.getElementById("undoToast"),
+    undoMessage: document.getElementById("undoMessage"),
+    undoActionBtn: document.getElementById("undoActionBtn"),
+    dismissUndoBtn: document.getElementById("dismissUndoBtn"),
+
+    historyBar: document.getElementById("historyBar"),
+    historyList: document.getElementById("historyList"),
 
     metaModel: document.getElementById("metaModel"),
     metaStatus: document.getElementById("metaStatus"),
@@ -102,9 +132,14 @@
 
     errorBanner: document.getElementById("errorBanner"),
     errorMessage: document.getElementById("errorMessage"),
+    retryBtn: document.getElementById("retryBtn"),
     emptyState: document.getElementById("emptyState"),
     loadingState: document.getElementById("loadingState"),
+    loadingPhaseText: document.getElementById("loadingPhaseText"),
     resultsGrid: document.getElementById("resultsGrid"),
+    cardsGrid: document.getElementById("cardsGrid"),
+    sectionTabs: Array.from(document.querySelectorAll(".section-tab")),
+    resultCards: Array.from(document.querySelectorAll(".result-card[data-card]")),
 
     resScriptType: document.getElementById("resScriptType"),
     resOriginalText: document.getElementById("resOriginalText"),
@@ -132,7 +167,152 @@
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
-  function setMode(mode) {
+  function autoSizeTextarea() {
+    dom.promptInput.style.height = "auto";
+    const nextHeight = Math.min(220, Math.max(70, dom.promptInput.scrollHeight));
+    dom.promptInput.style.height = `${nextHeight}px`;
+  }
+
+  function saveDraft() {
+    try {
+      const payload = {
+        prompt: dom.promptInput.value,
+        mode: state.selectedMode,
+      };
+      localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(payload));
+      if (dom.promptInput.value.trim()) {
+        dom.draftSavedHint.textContent = "Draf tersimpan otomatis · Ctrl+Enter";
+      } else {
+        dom.draftSavedHint.textContent = "Opsional · Ctrl+Enter untuk analisis";
+      }
+    } catch {
+      // Abaikan jika storage penuh/diblokir
+    }
+  }
+
+  function saveHistoryToStorage() {
+    try {
+      localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(state.history.slice(0, 4)));
+    } catch {
+      // Abaikan
+    }
+  }
+
+  function renderHistoryBar() {
+    dom.historyList.innerHTML = "";
+    if (!state.history.length) {
+      dom.historyBar.classList.add("is-hidden");
+      return;
+    }
+
+    dom.historyBar.classList.remove("is-hidden");
+    state.history.forEach((entry) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "history-btn";
+      if (entry.id === state.activeHistoryId) {
+        btn.classList.add("is-active");
+      }
+      btn.textContent = `${entry.label} (${entry.latencyMs} ms)`;
+      btn.addEventListener("click", () => {
+        state.activeHistoryId = entry.id;
+        renderResults(entry.payload, { skipHistoryPush: true });
+        renderHistoryBar();
+      });
+      dom.historyList.appendChild(btn);
+    });
+  }
+
+  function restoreFromStorage() {
+    try {
+      const rawDraft = localStorage.getItem(STORAGE_DRAFT_KEY);
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft);
+        if (typeof draft.prompt === "string" && draft.prompt.trim()) {
+          dom.promptInput.value = draft.prompt;
+          autoSizeTextarea();
+          dom.draftSavedHint.textContent = "Draf dipulihkan · Ctrl+Enter";
+        }
+        if (draft.mode && MODE_LABELS[draft.mode]) {
+          setMode(draft.mode, { skipSave: true });
+        }
+      }
+
+      const rawHistory = localStorage.getItem(STORAGE_HISTORY_KEY);
+      if (rawHistory) {
+        const parsed = JSON.parse(rawHistory);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.history = parsed;
+          renderHistoryBar();
+        }
+      }
+    } catch {
+      // Abaikan parse error
+    }
+  }
+
+  function showUndoBanner(message, snapshot) {
+    state.undoSnapshot = snapshot;
+    dom.undoMessage.textContent = message;
+    dom.undoToast.classList.remove("is-hidden");
+    if (state.undoTimer) window.clearTimeout(state.undoTimer);
+    state.undoTimer = window.setTimeout(() => {
+      hideUndoBanner();
+    }, 8500);
+  }
+
+  function hideUndoBanner() {
+    if (state.undoTimer) {
+      window.clearTimeout(state.undoTimer);
+      state.undoTimer = null;
+    }
+    state.undoSnapshot = null;
+    dom.undoToast.classList.add("is-hidden");
+  }
+
+  function applyUndo() {
+    if (!state.undoSnapshot) return;
+    const snap = state.undoSnapshot;
+    hideUndoBanner();
+
+    if (snap.file) {
+      setFilePreview(snap.file);
+    }
+    if (typeof snap.prompt === "string") {
+      dom.promptInput.value = snap.prompt;
+      autoSizeTextarea();
+    }
+    if (snap.mode) {
+      setMode(snap.mode);
+    }
+    if (snap.report) {
+      renderResults(snap.report, { skipHistoryPush: true });
+    }
+    saveDraft();
+  }
+
+  function applyLightboxTransforms() {
+    dom.imagePreview.style.transform = `scale(${state.zoom}) rotate(${state.rotation}deg)`;
+    dom.zoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+
+    dom.imagePreview.classList.remove("filter-contrast", "filter-grayscale", "filter-invert");
+    if (state.filter === "contrast") dom.imagePreview.classList.add("filter-contrast");
+    if (state.filter === "grayscale") dom.imagePreview.classList.add("filter-grayscale");
+    if (state.filter === "invert") dom.imagePreview.classList.add("filter-invert");
+
+    dom.filterButtons.forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.filter === state.filter);
+    });
+  }
+
+  function resetLightboxControls() {
+    state.zoom = 1;
+    state.rotation = 0;
+    state.filter = "none";
+    applyLightboxTransforms();
+  }
+
+  function setMode(mode, opts = {}) {
     if (!MODE_LABELS[mode]) return;
     state.selectedMode = mode;
     dom.modeButtons.forEach((btn) => {
@@ -141,15 +321,34 @@
       btn.setAttribute("aria-pressed", String(isSelected));
     });
     dom.metaMode.textContent = MODE_LABELS[mode];
+    if (!opts.skipSave) saveDraft();
   }
 
-  function showError(message) {
+  function setActiveSection(section) {
+    state.activeSection = section;
+    dom.sectionTabs.forEach((tab) => {
+      const active = tab.dataset.section === section;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+
+    const single = section !== "all";
+    dom.cardsGrid.classList.toggle("is-single-focus", single);
+    dom.resultCards.forEach((card) => {
+      const visible = section === "all" || card.dataset.card === section;
+      card.classList.toggle("is-hidden", !visible);
+    });
+  }
+
+  function showError(message, canRetry = false) {
     dom.errorMessage.textContent = message;
+    dom.retryBtn.classList.toggle("is-hidden", !canRetry);
     dom.errorBanner.classList.remove("is-hidden");
   }
 
   function clearError() {
     dom.errorMessage.textContent = "";
+    dom.retryBtn.classList.add("is-hidden");
     dom.errorBanner.classList.add("is-hidden");
   }
 
@@ -159,17 +358,41 @@
     dom.resultsGrid.classList.toggle("is-hidden", view !== "results");
   }
 
+  function startLoadingPhases() {
+    const phases = [
+      "Mengunggah citra & konteks arsip ke server...",
+      "Membaca aksara (TEI P5) dan mengekstrak entitas ISAD(G)...",
+      "Menilai kondisi material (IFLA / RCE) & menyusun protokol ISO 11799...",
+    ];
+    let idx = 0;
+    dom.loadingPhaseText.textContent = phases[0];
+    if (state.phaseTimer) window.clearInterval(state.phaseTimer);
+    state.phaseTimer = window.setInterval(() => {
+      idx = Math.min(phases.length - 1, idx + 1);
+      dom.loadingPhaseText.textContent = phases[idx];
+    }, 2400);
+  }
+
+  function stopLoadingPhases() {
+    if (state.phaseTimer) {
+      window.clearInterval(state.phaseTimer);
+      state.phaseTimer = null;
+    }
+  }
+
   function setFilePreview(file) {
     if (state.previewUrl) {
       URL.revokeObjectURL(state.previewUrl);
       state.previewUrl = null;
     }
 
+    resetLightboxControls();
+
     if (!file) {
       state.selectedFile = null;
       dom.fileInput.value = "";
       dom.imagePreview.removeAttribute("src");
-      dom.dropzoneEmpty.classList.remove("is-hidden");
+      dom.dropzone.classList.remove("is-hidden");
       dom.previewContainer.classList.add("is-hidden");
       return;
     }
@@ -190,7 +413,7 @@
     dom.imagePreview.src = state.previewUrl;
     dom.previewFilename.textContent = file.name;
     dom.previewFilesize.textContent = formatBytes(file.size);
-    dom.dropzoneEmpty.classList.add("is-hidden");
+    dom.dropzone.classList.add("is-hidden");
     dom.previewContainer.classList.remove("is-hidden");
   }
 
@@ -201,11 +424,9 @@
       canvas.height = 580;
       const ctx = canvas.getContext("2d");
 
-      // Aged paper / lontar base
       ctx.fillStyle = sample.paperTone;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Subtle paper fiber and foxing spots
       for (let i = 0; i < 42; i += 1) {
         const x = ((i * 197) % 860) + 30;
         const y = ((i * 131) % 520) + 30;
@@ -216,20 +437,17 @@
         ctx.fill();
       }
 
-      // Moisture stain edge
       const grad = ctx.createRadialGradient(840, 90, 20, 840, 90, 210);
       grad.addColorStop(0, "rgba(116, 72, 28, 0.28)");
       grad.addColorStop(1, "rgba(116, 72, 28, 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Double-ruled archival margin
       ctx.strokeStyle = "rgba(80, 52, 28, 0.42)";
       ctx.lineWidth = 2;
       ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
       ctx.strokeRect(46, 46, canvas.width - 92, canvas.height - 92);
 
-      // Rubricated header or manuscript lines
       ctx.fillStyle = sample.accentType === "rubric_codex" ? "#8b2618" : sample.inkTone;
       ctx.font = "bold 24px Georgia, serif";
       ctx.fillText(sample.title, 76, 118);
@@ -253,16 +471,15 @@
         ctx.stroke();
       });
 
-      // Official registry stamp or parchment foliation mark
       if (sample.accentType === "archival_stamp") {
         ctx.save();
-        ctx.strokeStyle = "rgba(30, 58, 138, 0.58)";
+        ctx.strokeStyle = "rgba(29, 78, 216, 0.58)";
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(740, 435, 60, 0, Math.PI * 2);
         ctx.stroke();
         ctx.font = "bold 13px Georgia, serif";
-        ctx.fillStyle = "rgba(30, 58, 138, 0.72)";
+        ctx.fillStyle = "rgba(29, 78, 216, 0.72)";
         ctx.textAlign = "center";
         ctx.fillText("ARCHIVAL REG.", 740, 428);
         ctx.fillText("VOL. VII · 1918", 740, 448);
@@ -288,15 +505,17 @@
   async function loadSampleCase(presetId) {
     const sample = SAMPLE_CASES[presetId] || SAMPLE_CASES.manuscript_irongall;
     clearError();
+    hideUndoBanner();
     dom.sampleSelect.value = sample.id;
     dom.promptInput.value = sample.prompt;
+    autoSizeTextarea();
     setMode(sample.defaultMode);
 
     const file = await createManuscriptSampleFile(sample);
     if (file) {
       setFilePreview(file);
     }
-    dom.metaStatus.textContent = "Contoh Kasus Siap Dianalisis";
+    dom.metaStatus.textContent = "Siap Dianalisis";
   }
 
   function renderList(container, items, emptyMessage) {
@@ -370,7 +589,7 @@
     }
   }
 
-  function renderResults(payload) {
+  function renderResults(payload, opts = {}) {
     const analysis = payload.analysis || {};
     const transcription = analysis.transcription_result || {};
     const context = analysis.context_summary || {};
@@ -404,33 +623,63 @@
     renderList(
       dom.resActionsList,
       rec.immediate_actions,
-      "Lakukan penanganan standar menggunakan sarung tangan bebas bubuk."
+      "Lakukan penanganan standar menggunakan penyangga kaku dan sarung tangan nitril."
     );
     dom.resDigitizationSpecs.textContent = rec.digitization_specs || "—";
     dom.resStorageEnv.textContent = rec.storage_environment || "—";
 
     state.lastReport = payload;
     dom.copyResultBtn.disabled = false;
+    dom.exportJsonBtn.disabled = false;
+    setActiveSection("all");
     setViewState("results");
+
+    if (!opts.skipHistoryPush) {
+      const labelSource =
+        (payload.input_summary && payload.input_summary.filename) ||
+        context.era_and_origin ||
+        payload.mode_label ||
+        "Analisis";
+      const shortLabel = String(labelSource).slice(0, 26);
+      const id = `${Date.now()}`;
+      state.activeHistoryId = id;
+      state.history = [
+        {
+          id,
+          label: shortLabel,
+          latencyMs: payload.latency_ms ?? 0,
+          payload,
+        },
+        ...state.history,
+      ].slice(0, 4);
+      saveHistoryToStorage();
+      renderHistoryBar();
+    }
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function runAnalysis() {
     if (state.isLoading) return;
 
     const promptValue = dom.promptInput.value.trim();
     if (!state.selectedFile && !promptValue) {
-      showError("Unggah gambar naskah (JPG/PNG/WebP) atau masukkan teks mentah terlebih dahulu.");
+      showError(
+        "Pilih citra manuskrip (JPG/PNG/WebP), ketik teks mentah, atau klik 'Muat Contoh Kasus' untuk memulai.",
+        false
+      );
+      dom.promptInput.focus();
       return;
     }
 
     clearError();
+    hideUndoBanner();
     state.isLoading = true;
     dom.analyzeBtn.disabled = true;
     dom.analyzeBtn.textContent = "Menganalisis...";
     dom.copyResultBtn.disabled = true;
+    dom.exportJsonBtn.disabled = true;
     dom.metaStatus.textContent = "Memproses AI...";
     dom.metaLatency.textContent = "Menghitung...";
+    startLoadingPhases();
     setViewState("loading");
 
     try {
@@ -454,41 +703,80 @@
       renderResults(data);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Terjadi kegagalan jaringan saat menghubungi server.";
-      showError(msg);
+      showError(msg, true);
       dom.metaStatus.textContent = "Gagal Memproses";
       dom.metaLatency.textContent = "—";
       setViewState(state.lastReport ? "results" : "empty");
     } finally {
+      stopLoadingPhases();
       state.isLoading = false;
       dom.analyzeBtn.disabled = false;
       dom.analyzeBtn.textContent = "Analisis Naskah";
     }
   }
 
-  function handleReset() {
+  function handleSubmit(event) {
+    event.preventDefault();
+    runAnalysis();
+  }
+
+  function handleReset(triggerLabel = "Masukan dan hasil analisis dibersihkan.") {
+    const hadContent = Boolean(state.selectedFile || dom.promptInput.value.trim() || state.lastReport);
+    const snapshot = hadContent
+      ? {
+          file: state.selectedFile,
+          prompt: dom.promptInput.value,
+          mode: state.selectedMode,
+          report: state.lastReport,
+        }
+      : null;
+
     clearError();
     setFilePreview(null);
     dom.promptInput.value = "";
+    autoSizeTextarea();
     state.lastReport = null;
+    state.activeHistoryId = null;
     dom.copyResultBtn.disabled = true;
+    dom.exportJsonBtn.disabled = true;
     dom.metaStatus.textContent = "Menunggu Input";
     dom.metaLatency.textContent = "—";
     setMode("transcription");
     setViewState("empty");
+    renderHistoryBar();
+
+    if (snapshot) {
+      showUndoBanner(triggerLabel, snapshot);
+    }
   }
 
-  async function handleCopyReport() {
-    if (!state.lastReport || !navigator.clipboard) return;
+  async function copyTextWithFeedback(button, text, doneLabel) {
+    if (!navigator.clipboard) return;
     try {
-      await navigator.clipboard.writeText(JSON.stringify(state.lastReport, null, 2));
-      const originalText = dom.copyResultBtn.textContent;
-      dom.copyResultBtn.textContent = "Tersalin";
+      await navigator.clipboard.writeText(text);
+      const originalText = button.textContent;
+      button.textContent = doneLabel;
       window.setTimeout(() => {
-        dom.copyResultBtn.textContent = originalText;
-      }, 1600);
+        button.textContent = originalText;
+      }, 1500);
     } catch {
-      showError("Gagal menyalin laporan ke clipboard browser.");
+      showError("Gagal menyalin teks ke clipboard browser.");
     }
+  }
+
+  function handleExportJson() {
+    if (!state.lastReport) return;
+    const blob = new Blob([JSON.stringify(state.lastReport, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `aksaralens-report-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   async function checkBackendHealth() {
@@ -514,8 +802,13 @@
       });
     });
 
-    dom.dropzone.addEventListener("click", (event) => {
-      if (event.target === dom.removeFileBtn) return;
+    dom.sectionTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        setActiveSection(tab.dataset.section || "all");
+      });
+    });
+
+    dom.dropzone.addEventListener("click", () => {
       dom.fileInput.click();
     });
 
@@ -547,29 +840,97 @@
       if (file) setFilePreview(file);
     });
 
-    dom.removeFileBtn.addEventListener("click", (event) => {
-      event.stopPropagation();
+    dom.replaceFileBtn.addEventListener("click", () => {
+      dom.fileInput.click();
+    });
+
+    dom.removeFileBtn.addEventListener("click", () => {
+      const prevFile = state.selectedFile;
       setFilePreview(null);
+      if (prevFile) {
+        showUndoBanner(`Berkas '${prevFile.name}' dihapus dari meja inspeksi.`, {
+          file: prevFile,
+        });
+      }
+    });
+
+    dom.zoomInBtn.addEventListener("click", () => {
+      state.zoom = Math.min(2.5, Number((state.zoom + 0.25).toFixed(2)));
+      applyLightboxTransforms();
+    });
+
+    dom.zoomOutBtn.addEventListener("click", () => {
+      state.zoom = Math.max(0.75, Number((state.zoom - 0.25).toFixed(2)));
+      applyLightboxTransforms();
+    });
+
+    dom.zoomResetBtn.addEventListener("click", () => {
+      resetLightboxControls();
+    });
+
+    dom.rotateBtn.addEventListener("click", () => {
+      state.rotation = (state.rotation + 90) % 360;
+      applyLightboxTransforms();
+    });
+
+    dom.filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.filter = btn.dataset.filter || "none";
+        applyLightboxTransforms();
+      });
+    });
+
+    dom.promptInput.addEventListener("input", () => {
+      autoSizeTextarea();
+      saveDraft();
+    });
+
+    dom.promptInput.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        runAnalysis();
+      }
     });
 
     dom.loadSampleBtn.addEventListener("click", () => {
       loadSampleCase(dom.sampleSelect.value);
     });
 
-    dom.topLoadSampleBtn.addEventListener("click", () => {
-      loadSampleCase(dom.sampleSelect.value);
-      document.getElementById("workspace").scrollIntoView({ behavior: "smooth" });
-    });
-
     dom.emptySampleBtn.addEventListener("click", () => {
       loadSampleCase(dom.sampleSelect.value);
     });
 
+    dom.newAnalysisBtn.addEventListener("click", () => {
+      handleReset("Workbench disiapkan untuk analisis dokumen baru.");
+      document.getElementById("workspace").scrollIntoView({ behavior: "smooth" });
+    });
+
     dom.form.addEventListener("submit", handleSubmit);
-    dom.resetBtn.addEventListener("click", handleReset);
-    dom.copyResultBtn.addEventListener("click", handleCopyReport);
+    dom.resetBtn.addEventListener("click", () => handleReset());
+    dom.retryBtn.addEventListener("click", runAnalysis);
+    dom.undoActionBtn.addEventListener("click", applyUndo);
+    dom.dismissUndoBtn.addEventListener("click", hideUndoBanner);
+
+    dom.copyResultBtn.addEventListener("click", () => {
+      if (!state.lastReport) return;
+      copyTextWithFeedback(
+        dom.copyResultBtn,
+        JSON.stringify(state.lastReport, null, 2),
+        "Tersalin"
+      );
+    });
+
+    dom.copyTranscriptionBtn.addEventListener("click", () => {
+      if (!state.lastReport) return;
+      const tr = state.lastReport.analysis?.transcription_result;
+      const text = [tr?.original_text, "", tr?.translation].filter(Boolean).join("\n");
+      copyTextWithFeedback(dom.copyTranscriptionBtn, text, "Tersalin");
+    });
+
+    dom.exportJsonBtn.addEventListener("click", handleExportJson);
   }
 
   bindEvents();
+  restoreFromStorage();
   checkBackendHealth();
 })();

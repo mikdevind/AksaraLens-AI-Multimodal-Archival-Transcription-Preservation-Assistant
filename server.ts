@@ -29,6 +29,10 @@ const app = express();
 
 app.use("/static", express.static(STATIC_DIR));
 
+app.get("/favicon.ico", (_req, res) => {
+  res.sendFile(path.resolve(STATIC_DIR, "logo.svg"));
+});
+
 app.get("/", (_req, res) => {
   res.sendFile(TEMPLATE_INDEX);
 });
@@ -105,15 +109,32 @@ app.post("/api/analyze", (req, res) => {
         },
       });
 
-      const response = await ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: { parts },
-        config: {
-          systemInstruction: buildSystemInstruction(modeInfo),
-          responseMimeType: "application/json",
-          responseSchema: ANALYSIS_RESPONSE_SCHEMA,
-        },
-      });
+      let response;
+      const maxAttempts = 3;
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+          response = await ai.models.generateContent({
+            model: MODEL_NAME,
+            contents: { parts },
+            config: {
+              systemInstruction: buildSystemInstruction(modeInfo),
+              responseMimeType: "application/json",
+              responseSchema: ANALYSIS_RESPONSE_SCHEMA,
+            },
+          });
+          break;
+        } catch (err) {
+          const errText = err instanceof Error ? err.message : String(err);
+          const isTransient = errText.includes("503") || errText.includes("UNAVAILABLE") || errText.includes("429");
+          if (!isTransient || attempt === maxAttempts) {
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, attempt * 900));
+        }
+      }
+      if (!response) {
+        throw new Error("Respons model tidak tersedia.");
+      }
 
       const latencyMs = Math.round(performance.now() - startedAt);
       const rawText = (response.text ?? "").trim();
